@@ -29,9 +29,8 @@ def main():
     if not copy(draft_path, recipe_dir):
         return None
     datapack_recipe_dir = datapack_data_path / namespace / "recipe"
-    if not copy(draft_path, datapack_recipe_dir, True):
+    if not datapack_copy(draft_path, datapack_recipe_dir, True):
         return None
-    draft_path.unlink()
     # commit(recipe_dir.name)
 
 
@@ -45,6 +44,9 @@ def copy(draft_path: Path, recipe_dir: Path, is_copy=False):
     name = sha256 + suffix
     recipe_path: Path = recipe_dir / draft.get("type")[10:] / name
     console.info(f"{draft_path} => {recipe_path}")
+    if recipe_path == draft_path:
+        console.danger("相同的路径")
+        return None
     if recipe_path.exists():
         console.danger("已经存在")
         draft_path.unlink()
@@ -66,4 +68,9 @@ def copy(draft_path: Path, recipe_dir: Path, is_copy=False):
         console.danger("复制失败")
         return None
     console.success("复制成功")
+    draft_path.unlink()
     return True
+
+
+def datapack_copy(*args):
+    copy(*args)
