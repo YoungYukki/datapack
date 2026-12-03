@@ -1,4 +1,4 @@
-import questionary, shutil
+import questionary, shutil, hashlib
 from pathlib import Path
 from utils.store import STORE
 from utils.io import (
@@ -6,9 +6,6 @@ from utils.io import (
 )
 from utils import (
     console,
-    format_count,
-    concat,
-    cut_minecraft,
     pick_datapack,
     pick_draft,
 )
@@ -39,34 +36,29 @@ def main():
     commit(recipe_dir.name)
 
 
-def read_draft(path: Path) -> dict | None:
-    draft: dict = read_json(path)
-    if not "type" in draft.keys():
-        console.danger("没有<type>键")
-        return dict()
-    _type = draft.get("type")
-    if not _type in STORE.STATIC.RECIPES:
-        console.danger("没有此配方生成器类型")
-        return dict()
-    return draft
-
-
-def copy(draft_path: Path, recipe_dir: Path):
+def copy(draft_path: Path, recipe_dir: Path, is_copy = False):
     # 读取draft
-    draft = read_draft(draft_path)
-    if not draft:
-        return None
+    draft: dict = read_json(draft_path)
     # 新建文件名
-    name = build_name(draft)
-    if not name:
-        return None
+    suffix = draft_path.suffix
+    with open(draft_path, "rb") as f:
+        sha256 = hashlib.file_digest(f, "sha256").hexdigest()
+    name = sha256 + suffix
     recipe_path: Path = recipe_dir / draft.get("type")[10:] / name
     console.info(f"{draft_path} => {recipe_path}")
     if recipe_path.exists():
         console.danger("已经存在")
         draft_path.unlink()
         return None
-    is_copy = questionary.confirm("确定复制?").ask()
+    if not recipe_path.parent.exists():
+        console.warning(f"{recipe_path.parent}不存在")
+        recipe_path.parent.mkdir(parents=True, exist_ok=True)
+    if not recipe_path.parent.exists():
+        console.danger(f"{recipe_path.parent}不存在")
+        return None
+    console.success(f"{recipe_path.parent}已经创建")
+    if not is_copy:
+        is_copy = questionary.confirm("确定复制?").ask()
     if not is_copy:
         console.danger("取消移动")
         return None
@@ -76,41 +68,3 @@ def copy(draft_path: Path, recipe_dir: Path):
         return None
     console.success("复制成功")
     return True
-
-
-def build_name(draft: dict) -> str:
-    _type = draft.get("type")
-    if _type in STORE.STATIC.INGREDIENT:
-        ingredient = draft.get("ingredient")
-        leading_part = ingredient_part(ingredient)
-    elif _type in STORE.STATIC.INGREDIENTS:
-        ingredients = draft.get("ingredients")
-        leading_part = ingredients_part(ingredients)
-    else:
-        console.danger("未知的类型")
-        return str()
-    result = draft.get("result")
-    return f"{leading_part}___to___{result_part(result)}.json"
-
-
-def ingredients_part(ingredients: list) -> str:
-    return concat(
-        "__and__", [f"{ingredient_part(ingredient)}" for ingredient in ingredients]
-    )
-
-
-def ingredient_part(ingredient: list | str) -> str:
-    if isinstance(ingredient, str):
-        return cut_minecraft(ingredient)
-    return concat("__or__", ingredient)
-
-
-def result_part(result: dict | str) -> str:
-    if isinstance(result, str):
-        return result
-    _id = result.get("id")
-    if "count" in result.keys():
-        _count = result.get("count")
-    else:
-        _count = ""
-    return format_count(_count) + cut_minecraft(_id)
