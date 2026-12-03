@@ -9,7 +9,6 @@ from utils import (
     pick_datapack,
     pick_draft,
 )
-from utils.commit import main as commit
 
 
 def main():
@@ -30,13 +29,13 @@ def main():
     if not copy(draft_path, recipe_dir):
         return None
     datapack_recipe_dir = datapack_data_path / namespace / "recipe"
-    if not copy(draft_path, datapack_recipe_dir):
+    if not copy(draft_path, datapack_recipe_dir, True):
         return None
     draft_path.unlink()
-    commit(recipe_dir.name)
+    # commit(recipe_dir.name)
 
 
-def copy(draft_path: Path, recipe_dir: Path, is_copy = False):
+def copy(draft_path: Path, recipe_dir: Path, is_copy=False):
     # 读取draft
     draft: dict = read_json(draft_path)
     # 新建文件名
