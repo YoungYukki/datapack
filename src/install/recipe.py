@@ -68,9 +68,9 @@ def copy(draft_path: Path, recipe_dir: Path, is_copy=False):
         console.danger("复制失败")
         return None
     console.success("复制成功")
-    draft_path.unlink()
     return True
 
 
-def datapack_copy(*args):
-    copy(*args)
+def datapack_copy(draft_path: Path, *args):
+    copy(draft_path, *args)
+    draft_path.unlink(draft_path)
